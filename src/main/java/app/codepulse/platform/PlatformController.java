@@ -137,6 +137,9 @@ public class PlatformController {
                     "We couldn't find " + acc.verifyCode() + " on your " + p.label + " profile yet. Saved changes can take a minute to show.");
         }
         accounts.markVerified(acc);
+        if (accounts.statsRow(acc.id()) == null) {
+            sync.syncAccount(acc);
+        }
         sync.recompute(userId);
         return toJson(accounts.find(userId, p).orElseThrow());
     }
@@ -164,13 +167,15 @@ public class PlatformController {
         m.put("lastSyncedAt", a.lastSyncedAt());
         m.put("verified", a.verifiedAt() != null);
         m.put("verifiedAt", a.verifiedAt());
-        Map<String, Object> s = accounts.statsRow(a.id());
-        if (s != null) {
-            m.put("totalSolved", s.get("total_solved"));
-            m.put("rating", s.get("rating"));
-            m.put("maxRating", s.get("max_rating"));
-            m.put("rankTitle", s.get("rank_title"));
-            m.put("contestsAttended", s.get("contests_attended"));
+        if (a.verifiedAt() != null) {
+            Map<String, Object> s = accounts.statsRow(a.id());
+            if (s != null) {
+                m.put("totalSolved", s.get("total_solved"));
+                m.put("rating", s.get("rating"));
+                m.put("maxRating", s.get("max_rating"));
+                m.put("rankTitle", s.get("rank_title"));
+                m.put("contestsAttended", s.get("contests_attended"));
+            }
         }
         return m;
     }

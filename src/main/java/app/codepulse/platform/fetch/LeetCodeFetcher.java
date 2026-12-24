@@ -116,5 +116,5 @@ public class LeetCodeFetcher implements PlatformFetcher {
     }
 
     @Override
-    public String verifyWhere() { return "the Summary (About me) or Name field in LeetCode's Edit profile"; }
+    public String verifyWhere() { return "your Name (Real Name) field in LeetCode Edit profile"; }
 }

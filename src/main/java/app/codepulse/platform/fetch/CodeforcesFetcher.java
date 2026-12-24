@@ -96,5 +96,5 @@ public class CodeforcesFetcher implements PlatformFetcher {
     }
 
     @Override
-    public String verifyWhere() { return "the First name or Organization field in Codeforces Settings, Social tab"; }
+    public String verifyWhere() { return "your First name in Profile -> Settings -> Social"; }
 }

@@ -45,8 +45,8 @@ class ApiIntegrationTest {
         bob = users.create("g-bob", "bob@example.com", null, "Bob", "bob", "UTC");
         aliceToken = "Bearer " + jwt.issueAccessToken(alice);
 
-        // Fake synced data for Alice: one LeetCode account with 3 active days in a row
-        Long acc = jdbc.queryForObject("insert into platform_accounts(user_id, platform, handle, status) values (?, 'LEETCODE', 'alice_lc', 'OK') returning id", Long.class, alice);
+        // Fake synced data for Alice: one verified LeetCode account with 3 active days in a row
+        Long acc = jdbc.queryForObject("insert into platform_accounts(user_id, platform, handle, status, verified_at) values (?, 'LEETCODE', 'alice_lc', 'OK', now()) returning id", Long.class, alice);
         jdbc.update("insert into platform_stats(account_id, total_solved, easy_solved, medium_solved, hard_solved, rating, max_rating, contests_attended) values (?, 300, 120, 150, 30, 1850, 1900, 12)", acc);
         LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
         for (int i = 0; i < 3; i++) jdbc.update("insert into daily_activity values (?, ?, 4)", acc, Date.valueOf(today.minusDays(i)));

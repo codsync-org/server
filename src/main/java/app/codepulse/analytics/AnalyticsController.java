@@ -43,7 +43,7 @@ public class AnalyticsController {
         var rows = jdbc.queryForList("""
                 select r.contest_name as name, r.contest_at as at, r.rating, r.contest_rank as rank
                 from rating_history r join platform_accounts a on a.id = r.account_id
-                where a.user_id = ? and a.platform = ? order by r.contest_at""", CurrentUser.id(), p.name());
+                where a.user_id = ? and a.platform = ? and a.verified_at is not null order by r.contest_at""", CurrentUser.id(), p.name());
         return Map.of("platform", p.name(), "points", rows);
     }
 
@@ -75,26 +75,26 @@ public class AnalyticsController {
                        p.rank_title as "rankTitle", coalesce(p.contests_attended,0) as "contestsAttended",
                        (a.verified_at is not null) as verified
                 from platform_accounts a left join platform_stats p on p.account_id = a.id
-                where a.user_id = ? order by coalesce(p.total_solved,0) desc""", userId));
+                where a.user_id = ? and a.verified_at is not null order by coalesce(p.total_solved,0) desc""", userId));
 
         LocalDate today = LocalDate.now(ZoneId.of(user.timezone()));
         LocalDate from = today.minusDays(days - 1L);
         List<Map<String, Object>> heat = new ArrayList<>();
         jdbc.query("""
                 select d.day, sum(d.submissions) as n from daily_activity d join platform_accounts a on a.id = d.account_id
-                where a.user_id = ? and d.day between ? and ? group by d.day order by d.day""",
+                where a.user_id = ? and a.verified_at is not null and d.day between ? and ? group by d.day order by d.day""",
                 rs -> { heat.add(Map.of("date", rs.getDate("day").toLocalDate().toString(), "count", rs.getInt("n"))); },
                 userId, Date.valueOf(from), Date.valueOf(today));
         out.put("heatmap", Map.of("from", from.toString(), "to", today.toString(), "days", heat));
 
         out.put("topics", jdbc.queryForList("""
                 select t.topic, sum(t.solved) as solved from topic_stats t join platform_accounts a on a.id = t.account_id
-                where a.user_id = ? and a.platform <> 'HACKERRANK' group by t.topic order by solved desc limit 15""", userId));
+                where a.user_id = ? and a.verified_at is not null and a.platform <> 'HACKERRANK' group by t.topic order by solved desc limit 15""", userId));
 
         out.put("ratingSeries", jdbc.queryForList("""
                 select a.platform, r.contest_name as name, r.contest_at as at, r.rating
                 from rating_history r join platform_accounts a on a.id = r.account_id
-                where a.user_id = ? order by a.platform, r.contest_at""", userId));
+                where a.user_id = ? and a.verified_at is not null order by a.platform, r.contest_at""", userId));
 
         out.put("syncing", sync.isSyncing(userId));
         return out;

@@ -59,5 +59,5 @@ public class GeeksforGeeksFetcher implements PlatformFetcher {
     }
 
     @Override
-    public String verifyWhere() { return "the Name or Designation field in GeeksforGeeks' Edit profile"; }
+    public String verifyWhere() { return "your Name field in GeeksforGeeks Edit profile"; }
 }

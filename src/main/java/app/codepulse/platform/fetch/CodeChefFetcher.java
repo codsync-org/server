@@ -105,5 +105,5 @@ public class CodeChefFetcher implements PlatformFetcher {
     }
 
     @Override
-    public String verifyWhere() { return "the Name field in CodeChef's Edit profile"; }
+    public String verifyWhere() { return "your Name field in CodeChef Edit profile"; }
 }

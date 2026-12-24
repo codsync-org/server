@@ -25,12 +25,12 @@ public class StatsAggregator {
                        max(case when a.platform='CODECHEF' then s.rating end) cc,
                        max(case when a.platform='ATCODER' then s.rating end) ac
                 from platform_accounts a join platform_stats s on s.account_id = a.id
-                where a.user_id = ?""", userId);
+                where a.user_id = ? and a.verified_at is not null""", userId);
 
         String tz = jdbc.queryForObject("select timezone from users where id = ?", String.class, userId);
         TreeSet<LocalDate> days = new TreeSet<>(jdbc.queryForList("""
                 select distinct d.day from daily_activity d join platform_accounts a on a.id = d.account_id
-                where a.user_id = ? and d.submissions > 0""", LocalDate.class, userId));
+                where a.user_id = ? and a.verified_at is not null and d.submissions > 0""", LocalDate.class, userId));
         Streaks.Result streak = Streaks.compute(days, LocalDate.now(ZoneId.of(tz)));
 
         int total = num(t.get("total")), easy = num(t.get("easy")), medium = num(t.get("medium")), hard = num(t.get("hard"));

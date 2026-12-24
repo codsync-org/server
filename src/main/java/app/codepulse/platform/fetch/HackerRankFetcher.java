@@ -70,5 +70,5 @@ public class HackerRankFetcher implements PlatformFetcher {
     }
 
     @Override
-    public String verifyWhere() { return "the Headline or About field in HackerRank's profile"; }
+    public String verifyWhere() { return "your First name in HackerRank Edit profile"; }
 }
