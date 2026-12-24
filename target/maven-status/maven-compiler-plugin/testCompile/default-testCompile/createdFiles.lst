@@ -1,0 +1,4 @@
+app/codepulse/platform/StreaksTest.class
+app/codepulse/ApiIntegrationTest.class
+app/codepulse/platform/ScoreCalculatorTest.class
+app/codepulse/contest/AtCoderContestsTest.class

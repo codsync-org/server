@@ -1,0 +1,60 @@
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: codepulse
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/codepulse}
+    username: ${DATABASE_USERNAME:codepulse}
+    password: ${DATABASE_PASSWORD:codepulse}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  threads:
+    virtual:
+      enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "!test"
+    import: optional:file:.env[.properties],optional:file:backend/.env[.properties]
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  google:
+    # Comma-separated OAuth client IDs whose ID tokens we accept (web, Android and iOS client IDs)
+    client-ids: ${GOOGLE_CLIENT_IDS:}
+  cron-token: ${CRON_TOKEN:}
+  jwt:
+    # Base64 string of at least 32 random bytes. Generate with: openssl rand -base64 48
+    secret: ${JWT_SECRET:}
+    access-ttl-minutes: ${JWT_ACCESS_TTL_MINUTES:15}
+    refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:30}
+  push:
+    # Optional. Needed only if you turn on "Enhanced push security" in your Expo account.
+    expo-access-token: ${EXPO_ACCESS_TOKEN:}
+    enabled: ${PUSH_ENABLED:true}
+  sync:
+    # Profile stats: how often the background job re-syncs users (cron, server time zone UTC)
+    profile-cron: ${PROFILE_SYNC_CRON:0 0 */6 * * *}
+    contest-cron: ${CONTEST_SYNC_CRON:0 7 * * * *}
+    manual-sync-cooldown-minutes: ${MANUAL_SYNC_COOLDOWN_MINUTES:10}
+    run-contest-sync-on-startup: ${CONTEST_SYNC_ON_STARTUP:true}
+  reminders:
+    poll-ms: ${REMINDER_POLL_MS:60000}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:*}
