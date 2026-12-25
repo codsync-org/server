@@ -4,11 +4,11 @@ server:
 
 spring:
   application:
-    name: codepulse
+    name: codsync
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/codepulse}
-    username: ${DATABASE_USERNAME:codepulse}
-    password: ${DATABASE_PASSWORD:codepulse}
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/codsync}
+    username: ${DATABASE_USERNAME:codsync}
+    password: ${DATABASE_PASSWORD:codsync}
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:10}
       minimum-idle: 1

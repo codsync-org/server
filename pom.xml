@@ -11,10 +11,10 @@
         <relativePath/>
     </parent>
 
-    <groupId>app.codepulse</groupId>
-    <artifactId>codepulse-backend</artifactId>
+    <groupId>app.codsync</groupId>
+    <artifactId>codsync-backend</artifactId>
     <version>0.1.0</version>
-    <name>codepulse-backend</name>
+    <name>codsync-backend</name>
     <description>Coding profile analytics, leaderboard and contest reminders API</description>
 
     <properties>

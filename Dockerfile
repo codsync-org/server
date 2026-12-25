@@ -9,7 +9,7 @@ RUN mvn -q -B -DskipTests package
 # Run
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /app/target/codepulse-backend-*.jar app.jar
+COPY --from=build /app/target/codsync-backend-*.jar app.jar
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

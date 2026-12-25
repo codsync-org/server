@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: ${TEST_DATABASE_URL:jdbc:postgresql://localhost:5432/codepulse}
-    username: ${TEST_DATABASE_USERNAME:codepulse}
-    password: ${TEST_DATABASE_PASSWORD:codepulse}
+    url: ${TEST_DATABASE_URL:jdbc:postgresql://localhost:5432/codsync}
+    username: ${TEST_DATABASE_USERNAME:codsync}
+    password: ${TEST_DATABASE_PASSWORD:codsync}
 
 app:
   jwt:
