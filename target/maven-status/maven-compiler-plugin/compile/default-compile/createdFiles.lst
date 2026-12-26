@@ -1,7 +1,6 @@
 app/codsync/auth/AuthController.class
 app/codsync/config/AppProperties.class
 app/codsync/notify/NotificationController$DeviceRequest.class
-app/codsync/auth/MeController$LinkGoogle.class
 app/codsync/common/Http.class
 app/codsync/notify/NotificationController$SettingsRequest.class
 app/codsync/auth/MeController$UpdateMe.class
@@ -17,7 +16,6 @@ app/codsync/auth/UserRepository.class
 app/codsync/notify/ReminderScheduler$1Due.class
 app/codsync/platform/SyncService.class
 app/codsync/platform/Streaks$Result.class
-app/codsync/auth/GuestLimiter.class
 app/codsync/platform/fetch/GeeksforGeeksFetcher.class
 app/codsync/notify/NotificationController.class
 app/codsync/config/AppProperties$Google.class
@@ -40,6 +38,7 @@ app/codsync/contest/source/LeetCodeContests.class
 app/codsync/contest/source/ContestInfo.class
 app/codsync/auth/AuthService$Tokens.class
 app/codsync/auth/AuthController$RefreshRequest.class
+app/codsync/auth/MeController$OnboardingRequest.class
 app/codsync/contest/source/CodeChefContests.class
 app/codsync/auth/AuthController$GoogleRequest.class
 app/codsync/auth/GoogleTokenVerifier$GoogleUser.class
@@ -58,7 +57,6 @@ app/codsync/auth/CurrentUser.class
 app/codsync/config/AppProperties$Push.class
 app/codsync/platform/PlatformController.class
 app/codsync/notify/ExpoPushClient$Message.class
-app/codsync/auth/AuthController$GuestRequest.class
 app/codsync/contest/source/AtCoderContests.class
 app/codsync/config/SecurityConfig.class
 app/codsync/analytics/AnalyticsController.class

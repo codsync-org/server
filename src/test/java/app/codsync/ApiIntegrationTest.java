@@ -34,6 +34,7 @@ class ApiIntegrationTest {
     @Autowired JwtService jwt;
     @Autowired ReminderScheduler reminders;
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean app.codsync.platform.fetch.LeetCodeFetcher leetcode;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean app.codsync.auth.GoogleTokenVerifier googleVerifier;
 
     long alice, bob;
     String aliceToken;
@@ -125,22 +126,33 @@ class ApiIntegrationTest {
     }
 
     @Test
-    void guestCanUseTheAppWithoutGoogle() throws Exception {
-        String body = mvc.perform(post("/v1/auth/guest").contentType(MediaType.APPLICATION_JSON).content("{\"timezone\":\"Asia/Kolkata\"}"))
+    void googleAuthCreatesUserAndCompletesOnboarding() throws Exception {
+        mvc.perform(post("/v1/auth/guest").contentType(MediaType.APPLICATION_JSON).content("{\"timezone\":\"Asia/Kolkata\"}"))
+                .andExpect(status().isNotFound());
+
+        org.mockito.Mockito.doReturn(new app.codsync.auth.GoogleTokenVerifier.GoogleUser(
+                "g-charlie", "charlie@example.com", "Charlie", null))
+                .when(googleVerifier).verify("valid-id-token");
+
+        String body = mvc.perform(post("/v1/auth/google").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"valid-id-token\",\"timezone\":\"Asia/Kolkata\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.newUser").value(true))
+                .andExpect(jsonPath("$.needsOnboarding").value(true))
                 .andReturn().getResponse().getContentAsString();
         String token = "Bearer " + new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).path("accessToken").asText();
         mvc.perform(get("/v1/me").header("Authorization", token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.guest").value(true))
-                .andExpect(jsonPath("$.username").value(org.hamcrest.Matchers.startsWith("guest")));
-        mvc.perform(get("/v1/me/dashboard").header("Authorization", token)).andExpect(status().isOk());
-        mvc.perform(patch("/v1/me/notification-settings").header("Authorization", token)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"autoPlatforms\":[\"CODEFORCES\"]}"))
-                .andExpect(status().isOk());
-        mvc.perform(get("/v1/leaderboard?metric=score")).andExpect(status().isOk());
+                .andExpect(jsonPath("$.onboardingCompleted").value(false));
+        mvc.perform(post("/v1/me/onboarding").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"Charlie Kumar\",\"college\":\"IIT Bombay\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Charlie Kumar"))
+                .andExpect(jsonPath("$.college").value("IIT Bombay"))
+                .andExpect(jsonPath("$.onboardingCompleted").value(true));
     }
 
     @Test

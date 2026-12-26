@@ -1,6 +1,7 @@
 package app.codsync.auth;
 
 import app.codsync.common.ApiException;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -20,20 +21,23 @@ public class MeController {
                            @Size(max = 160) String college,
                            String timezone) {}
 
-    public record LinkGoogle(@jakarta.validation.constraints.NotBlank String idToken) {}
+    public record OnboardingRequest(@NotBlank @Size(max = 80) String displayName,
+                                    @NotBlank @Size(max = 160) String college) {}
 
     private final UserRepository users;
-    private final AuthService auth;
 
-    public MeController(UserRepository users, AuthService auth) {
+    public MeController(UserRepository users) {
         this.users = users;
-        this.auth = auth;
     }
 
-    /** Links Google to a guest profile so it can be recovered on another phone. */
-    @PostMapping("/google")
-    public Map<String, Object> linkGoogle(@Validated @RequestBody LinkGoogle r) {
-        auth.linkGoogle(CurrentUser.id(), r.idToken());
+    /** Completes initial profile setup (Name and College) after Google sign-in. */
+    @PostMapping("/onboarding")
+    public Map<String, Object> completeOnboarding(@Validated @RequestBody OnboardingRequest r) {
+        String name = r.displayName().trim();
+        String college = r.college().trim();
+        if (name.isEmpty()) throw ApiException.badRequest("bad_display_name", "Name is required");
+        if (college.isEmpty()) throw ApiException.badRequest("bad_college", "College name is required");
+        users.completeOnboarding(CurrentUser.id(), name, college);
         return me();
     }
 
@@ -79,6 +83,7 @@ public class MeController {
         m.put("username", u.username());
         m.put("college", u.college());
         m.put("timezone", u.timezone());
+        m.put("onboardingCompleted", u.onboardingCompleted());
         m.put("createdAt", u.createdAt());
         return m;
     }

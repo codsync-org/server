@@ -6,6 +6,8 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +17,7 @@ import java.util.List;
 /** Checks the ID token the app got from Google Sign-In: signature, expiry, issuer and audience. */
 @Component
 public class GoogleTokenVerifier {
+    private static final Logger log = LoggerFactory.getLogger(GoogleTokenVerifier.class);
     public record GoogleUser(String sub, String email, String name, String picture) {}
 
     private final GoogleIdTokenVerifier verifier;
@@ -38,9 +41,13 @@ public class GoogleTokenVerifier {
         try {
             token = verifier.verify(idToken);
         } catch (Exception e) {
+            log.warn("Google ID token verification failed: {}", e.getMessage());
             token = null;
         }
-        if (token == null) throw new ApiException(HttpStatus.UNAUTHORIZED, "invalid_google_token", "Google sign-in could not be verified");
+        if (token == null) {
+            log.warn("Rejected Google ID token (audience mismatch, expired, or malformed)");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "invalid_google_token", "Google sign-in could not be verified");
+        }
         GoogleIdToken.Payload p = token.getPayload();
         if (!Boolean.TRUE.equals(p.getEmailVerified())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "email_not_verified", "Your Google email is not verified");

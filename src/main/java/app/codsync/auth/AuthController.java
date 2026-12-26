@@ -13,33 +13,11 @@ import java.util.Map;
 public class AuthController {
     public record GoogleRequest(@NotBlank String idToken, String timezone) {}
     public record RefreshRequest(@NotBlank String refreshToken) {}
-    public record GuestRequest(String timezone) {}
 
     private final AuthService auth;
-    private final GuestLimiter guestLimiter;
 
-    public AuthController(AuthService auth, GuestLimiter guestLimiter) {
+    public AuthController(AuthService auth) {
         this.auth = auth;
-        this.guestLimiter = guestLimiter;
-    }
-
-    /** Continue without Google: creates a guest profile and returns its tokens. */
-    @PostMapping("/guest")
-    public Map<String, Object> guest(@RequestBody(required = false) GuestRequest r, jakarta.servlet.http.HttpServletRequest req) {
-        guestLimiter.check(clientIp(req));
-        var s = auth.guest(r == null ? null : r.timezone());
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("accessToken", s.tokens().accessToken());
-        m.put("expiresIn", s.tokens().expiresIn());
-        m.put("refreshToken", s.tokens().refreshToken());
-        m.put("newUser", true);
-        return m;
-    }
-
-    private static String clientIp(jakarta.servlet.http.HttpServletRequest req) {
-        String fwd = req.getHeader("X-Forwarded-For");
-        if (fwd != null && !fwd.isBlank()) return fwd.split(",")[0].trim();
-        return req.getRemoteAddr();
     }
 
     @PostMapping("/google")
@@ -50,6 +28,7 @@ public class AuthController {
         m.put("expiresIn", s.tokens().expiresIn());
         m.put("refreshToken", s.tokens().refreshToken());
         m.put("newUser", s.newUser());
+        m.put("needsOnboarding", s.needsOnboarding());
         return m;
     }
 

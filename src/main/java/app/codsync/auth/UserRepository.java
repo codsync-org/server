@@ -11,12 +11,12 @@ import java.util.Optional;
 @Repository
 public class UserRepository {
     public record User(long id, String googleSub, String email, String avatarUrl, String displayName, String username,
-                       String college, String timezone, boolean guest, Instant createdAt) {}
+                       String college, String timezone, boolean guest, boolean onboardingCompleted, Instant createdAt) {}
 
     private static final RowMapper<User> MAPPER = (rs, i) -> new User(
             rs.getLong("id"), rs.getString("google_sub"), rs.getString("email"), rs.getString("avatar_url"),
             rs.getString("display_name"), rs.getString("username"), rs.getString("college"), rs.getString("timezone"),
-            rs.getBoolean("is_guest"), rs.getTimestamp("created_at").toInstant());
+            rs.getBoolean("is_guest"), rs.getBoolean("onboarding_completed"), rs.getTimestamp("created_at").toInstant());
 
     private final JdbcTemplate jdbc;
 
@@ -32,23 +32,10 @@ public class UserRepository {
         return id;
     }
 
-    public long createGuest(String displayName, String username, String timezone) {
-        Long id = jdbc.queryForObject("""
-                insert into users(display_name, username, timezone, is_guest)
-                values (?, ?, coalesce(?, 'Asia/Kolkata'), true) returning id""",
-                Long.class, displayName, username, timezone);
-        jdbc.update("insert into user_stats(user_id) values (?)", id);
-        jdbc.update("insert into notification_settings(user_id) values (?)", id);
-        return id;
-    }
-
-    /** Turns a guest into a Google account. Returns false when the row was not a guest. */
-    public boolean linkGoogle(long id, String googleSub, String email, String avatarUrl, String displayName) {
-        return jdbc.update("""
-                update users set google_sub = ?, email = ?, avatar_url = coalesce(?, avatar_url),
-                display_name = case when display_name like 'Guest %' and ? is not null then ? else display_name end,
-                is_guest = false where id = ? and is_guest""",
-                googleSub, email, avatarUrl, displayName, displayName, id) == 1;
+    public void completeOnboarding(long id, String displayName, String college) {
+        jdbc.update("""
+                update users set display_name = ?, college = ?, onboarding_completed = true
+                where id = ?""", displayName, college, id);
     }
 
     public Optional<User> findByGoogleSub(String sub) {

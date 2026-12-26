@@ -24,7 +24,7 @@ import java.util.UUID;
 @Service
 public class AuthService {
     public record Tokens(String accessToken, long expiresIn, String refreshToken) {}
-    public record SignIn(Tokens tokens, boolean newUser) {}
+    public record SignIn(Tokens tokens, boolean newUser, boolean needsOnboarding) {}
 
     private final UserRepository users;
     private final GoogleTokenVerifier google;
@@ -48,38 +48,17 @@ public class AuthService {
         var existing = users.findByGoogleSub(g.sub());
         boolean isNew = existing.isEmpty();
         long id;
+        boolean needsOnboarding;
         if (isNew) {
             String name = g.name() == null || g.name().isBlank() ? g.email().split("@")[0] : g.name();
             id = users.create(g.sub(), g.email(), g.picture(), name, uniqueUsername(g.email()), validZone(timezone));
+            needsOnboarding = true;
         } else {
             id = existing.get().id();
+            needsOnboarding = !existing.get().onboardingCompleted();
             users.refreshGoogleProfile(id, g.email(), g.picture());
         }
-        return new SignIn(issue(id, UUID.randomUUID()), isNew);
-    }
-
-    /** Creates a guest account with a generated username, so every feature works without Google. */
-    @Transactional
-    public SignIn guest(String timezone) {
-        String username;
-        do { username = "guest" + (100000 + random.nextInt(900000)); } while (users.usernameTaken(username));
-        long id = users.createGuest("Guest " + username.substring(5), username, validZone(timezone));
-        return new SignIn(issue(id, UUID.randomUUID()), true);
-    }
-
-    /** Links a Google account to the signed-in guest, keeping all their data. */
-    @Transactional
-    public void linkGoogle(long userId, String idToken) {
-        var g = google.verify(idToken);
-        var owner = users.findByGoogleSub(g.sub());
-        if (owner.isPresent()) {
-            if (owner.get().id() == userId) return;
-            throw new ApiException(HttpStatus.CONFLICT, "google_account_in_use",
-                    "This Google account already has a CodSync profile. Sign out and sign in with Google instead.");
-        }
-        if (!users.linkGoogle(userId, g.sub(), g.email(), g.picture(), g.name())) {
-            throw new ApiException(HttpStatus.CONFLICT, "already_linked", "This profile is already linked to Google");
-        }
+        return new SignIn(issue(id, UUID.randomUUID()), isNew, needsOnboarding);
     }
 
     private String uniqueUsername(String email) {

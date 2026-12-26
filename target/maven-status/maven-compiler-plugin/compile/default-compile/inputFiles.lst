@@ -4,7 +4,6 @@
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/auth/AuthService.java
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/auth/CurrentUser.java
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/auth/GoogleTokenVerifier.java
-/Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/auth/GuestLimiter.java
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/auth/MeController.java
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/auth/UserRepository.java
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/common/ApiException.java
