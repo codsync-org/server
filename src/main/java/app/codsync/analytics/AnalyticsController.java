@@ -28,7 +28,11 @@ public class AnalyticsController {
 
     @GetMapping("/v1/me/dashboard")
     public Map<String, Object> myDashboard(@RequestParam(defaultValue = "365") int days) {
-        return dashboard(CurrentUser.id(), days);
+        long userId = CurrentUser.id();
+        Map<String, Object> out = dashboard(userId, days);
+        var nextSyncAt = sync.nextSyncAt(userId);
+        if (nextSyncAt != null) out.put("nextSyncAt", nextSyncAt);
+        return out;
     }
 
     @GetMapping("/v1/profiles/{username}")

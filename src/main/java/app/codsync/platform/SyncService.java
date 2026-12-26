@@ -46,18 +46,31 @@ public class SyncService {
 
     public boolean isSyncing(long userId) { return running.contains(userId); }
 
-    /** Manual sync from the app, limited by a per-user cooldown. Runs in the background. */
-    public void requestSync(long userId) {
+    public Instant nextSyncAt(long userId) {
         Instant last = jdbc.queryForList("select last_manual_sync from user_stats where user_id = ?", java.sql.Timestamp.class, userId)
                 .stream().filter(java.util.Objects::nonNull).map(java.sql.Timestamp::toInstant).findFirst().orElse(null);
-        Duration cooldown = Duration.ofMinutes(props.sync().manualSyncCooldownMinutes());
-        if (last != null && last.plus(cooldown).isAfter(Instant.now())) {
-            long wait = Duration.between(Instant.now(), last.plus(cooldown)).toMinutes() + 1;
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "sync_cooldown",
-                    "You can sync again in " + wait + " min");
+        if (last == null) return null;
+        Instant next = last.plus(Duration.ofMinutes(props.sync().manualSyncCooldownMinutes()));
+        return next.isAfter(Instant.now()) ? next : null;
+    }
+
+    /** Manual sync from the app, limited by a per-user cooldown. Refreshes verified platforms in the background. */
+    public Instant requestSync(long userId) {
+        boolean hasVerified = accounts.forUser(userId).stream().anyMatch(a -> a.verifiedAt() != null);
+        if (!hasVerified) {
+            throw ApiException.badRequest("no_verified_platforms", "Verify at least one coding platform first");
         }
-        jdbc.update("update user_stats set last_manual_sync = now() where user_id = ?", userId);
+        Instant now = Instant.now();
+        Instant next = nextSyncAt(userId);
+        if (next != null) {
+            long secs = Math.max(1, Duration.between(now, next).getSeconds());
+            long mins = (secs + 59) / 60;
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "sync_cooldown",
+                    "You can sync again in " + (secs < 60 ? secs + "s" : mins + " min"));
+        }
+        jdbc.update("update user_stats set last_manual_sync = ? where user_id = ?", java.sql.Timestamp.from(now), userId);
         syncAsync(userId);
+        return now.plus(Duration.ofMinutes(props.sync().manualSyncCooldownMinutes()));
     }
 
     public void syncAsync(long userId) {
@@ -68,7 +81,9 @@ public class SyncService {
     public void syncUser(long userId) {
         if (!running.add(userId)) return;
         try {
-            for (var acc : accounts.forUser(userId)) syncAccount(acc);
+            for (var acc : accounts.forUser(userId)) {
+                if (acc.verifiedAt() != null) syncAccount(acc);
+            }
             aggregator.recompute(userId);
         } catch (Exception e) {
             log.warn("Sync failed for user {}: {}", userId, e.toString());

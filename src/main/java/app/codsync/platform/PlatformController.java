@@ -36,7 +36,12 @@ public class PlatformController {
         long userId = CurrentUser.id();
         List<Map<String, Object>> out = new ArrayList<>();
         for (var a : accounts.forUser(userId)) out.add(toJson(a));
-        return Map.of("accounts", out, "syncing", sync.isSyncing(userId));
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("accounts", out);
+        res.put("syncing", sync.isSyncing(userId));
+        java.time.Instant nextSyncAt = sync.nextSyncAt(userId);
+        if (nextSyncAt != null) res.put("nextSyncAt", nextSyncAt);
+        return res;
     }
 
     /** Link or change a handle. The handle is checked against the platform before it is saved. */
@@ -67,6 +72,9 @@ public class PlatformController {
         long userId = CurrentUser.id();
         Platform p = Platform.parse(platform);
         var acc = accounts.find(userId, p).orElseThrow(() -> ApiException.notFound(p.label + " account"));
+        if (acc.verifiedAt() == null) {
+            throw ApiException.badRequest("not_verified", "Verify " + p.label + " first to sync stats");
+        }
         if (acc.lastSyncedAt() != null && acc.lastSyncedAt().isAfter(java.time.Instant.now().minusSeconds(120))) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "sync_cooldown", p.label + " was synced less than 2 minutes ago");
         }
@@ -78,8 +86,8 @@ public class PlatformController {
     @PostMapping("/v1/me/sync")
     public ResponseEntity<Map<String, Object>> syncNow() {
         long userId = CurrentUser.id();
-        sync.requestSync(userId);
-        return ResponseEntity.accepted().body(Map.of("syncing", true));
+        java.time.Instant nextSyncAt = sync.requestSync(userId);
+        return ResponseEntity.accepted().body(Map.of("syncing", true, "nextSyncAt", nextSyncAt));
     }
 
     private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
