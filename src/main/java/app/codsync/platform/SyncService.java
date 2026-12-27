@@ -99,7 +99,7 @@ public class SyncService {
             var stats = fetchers.get(acc.platform()).fetch(acc.handle());
             accounts.saveStats(acc.id(), stats);
         } catch (FetchException.NotFound e) {
-            accounts.markError(acc.id(), "Handle not found on " + acc.platform().label);
+            accounts.markError(acc.id(), "Handle not found on " + acc.platform().label + ". Make sure your account is not private.");
         } catch (Exception e) {
             log.info("Fetch {} {} failed: {}", acc.platform(), acc.handle(), e.getMessage());
             accounts.markError(acc.id(), "Could not reach " + acc.platform().label + " right now");

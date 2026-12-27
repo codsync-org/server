@@ -90,7 +90,7 @@ public class PlatformController {
         return ResponseEntity.accepted().body(Map.of("syncing", true, "nextSyncAt", nextSyncAt));
     }
 
-    private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final String CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
     private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
     private static final java.time.Duration CODE_TTL = java.time.Duration.ofMinutes(30);
 
@@ -107,8 +107,8 @@ public class PlatformController {
         if (acc.verifiedAt() != null) return m;
         String code = acc.verifyCode();
         java.time.Instant expires = acc.verifyExpiresAt();
-        if (code == null || expires == null || expires.isBefore(java.time.Instant.now().plusSeconds(120))) {
-            StringBuilder sb = new StringBuilder("CP-");
+        if (code == null || !code.matches("^[a-z0-9]+$") || expires == null || expires.isBefore(java.time.Instant.now().plusSeconds(120))) {
+            StringBuilder sb = new StringBuilder("cs");
             for (int i = 0; i < 6; i++) sb.append(CODE_CHARS.charAt(RANDOM.nextInt(CODE_CHARS.length())));
             code = sb.toString();
             expires = java.time.Instant.now().plus(CODE_TTL);
@@ -136,11 +136,12 @@ public class PlatformController {
         try {
             text = sync.fetcher(p).profileText(acc.handle());
         } catch (FetchException.NotFound e) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "handle_not_found", "No " + p.label + " profile found for " + acc.handle());
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "handle_not_found",
+                    "No " + p.label + " profile found for " + acc.handle() + ". Check the username and make sure your account is not private.");
         } catch (FetchException e) {
             throw new ApiException(HttpStatus.BAD_GATEWAY, "platform_unreachable", p.label + " did not answer. Try again in a minute.");
         }
-        if (text == null || !text.toUpperCase(java.util.Locale.ROOT).contains(acc.verifyCode())) {
+        if (text == null || !text.toLowerCase(java.util.Locale.ROOT).contains(acc.verifyCode().toLowerCase(java.util.Locale.ROOT))) {
             throw new ApiException(HttpStatus.CONFLICT, "code_not_found",
                     "We couldn't find " + acc.verifyCode() + " on your " + p.label + " profile yet. Saved changes can take a minute to show.");
         }
@@ -157,7 +158,7 @@ public class PlatformController {
             return sync.fetcher(p).fetch(handle);
         } catch (FetchException.NotFound e) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "handle_not_found",
-                    "No " + p.label + " profile found for " + handle);
+                    "No " + p.label + " profile found for " + handle + ". Check the username and make sure your account is not private.");
         } catch (FetchException e) {
             throw new ApiException(HttpStatus.BAD_GATEWAY, "platform_unreachable",
                     p.label + " did not answer. Try again in a minute.");

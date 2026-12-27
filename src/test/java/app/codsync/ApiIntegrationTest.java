@@ -160,7 +160,7 @@ class ApiIntegrationTest {
         String body = mvc.perform(post("/v1/me/platforms/leetcode/verification").header("Authorization", aliceToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verified").value(false))
-                .andExpect(jsonPath("$.code").value(org.hamcrest.Matchers.startsWith("CP-")))
+                .andExpect(jsonPath("$.code").value(org.hamcrest.Matchers.matchesPattern("^cs[a-z0-9]{6}$")))
                 .andReturn().getResponse().getContentAsString();
         String code = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).path("code").asText();
 
