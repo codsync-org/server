@@ -3,16 +3,11 @@ FROM maven:3.9-eclipse-temurin-21 AS build
 
 WORKDIR /app
 
+COPY settings.xml /root/.m2/settings.xml
 COPY pom.xml .
 COPY src ./src
 
-# Retry Maven build if Maven Central temporarily rate-limits requests
-RUN for i in 1 2 3; do \
-      mvn -B -DskipTests package && exit 0; \
-      echo "Maven build failed. Retrying in 20 seconds..."; \
-      sleep 20; \
-    done; \
-    exit 1
+RUN mvn -B -DskipTests package
 
 # Run
 FROM eclipse-temurin:21-jre
