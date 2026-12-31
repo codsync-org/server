@@ -28,14 +28,17 @@ public class AuthService {
 
     private final UserRepository users;
     private final GoogleTokenVerifier google;
+    private final AppleTokenVerifier apple;
     private final JwtService jwt;
     private final JdbcTemplate jdbc;
     private final long refreshTtlDays;
     private final SecureRandom random = new SecureRandom();
 
-    public AuthService(UserRepository users, GoogleTokenVerifier google, JwtService jwt, JdbcTemplate jdbc, AppProperties props) {
+    public AuthService(UserRepository users, GoogleTokenVerifier google, AppleTokenVerifier apple, JwtService jwt,
+                       JdbcTemplate jdbc, AppProperties props) {
         this.users = users;
         this.google = google;
+        this.apple = apple;
         this.jwt = jwt;
         this.jdbc = jdbc;
         this.refreshTtlDays = props.jwt().refreshTtlDays();
@@ -61,13 +64,60 @@ public class AuthService {
         return new SignIn(issue(id, UUID.randomUUID()), isNew, needsOnboarding);
     }
 
-    private String uniqueUsername(String email) {
-        String base = email.split("@")[0].replaceAll("[^A-Za-z0-9_.]", "").toLowerCase();
+    /** Signs in with a Sign in with Apple identity token, creating or linking the user safely. */
+    @Transactional
+    public SignIn apple(String identityToken, String nonce, String fullName, String email, String timezone) {
+        var a = apple.verify(identityToken, nonce);
+        String resolvedEmail = firstNonBlank(a.email(), trimToNull(email));
+        var existing = users.findByAppleSub(a.sub());
+        if (existing.isEmpty() && a.email() != null && a.emailVerified()) {
+            existing = users.findByEmailIgnoreCase(a.email());
+            existing.ifPresent(u -> users.linkAppleSub(u.id(), a.sub()));
+        }
+
+        boolean isNew = existing.isEmpty();
+        long id;
+        boolean needsOnboarding;
+        if (isNew) {
+            String displayName = firstNonBlank(trimToNull(fullName), localPart(resolvedEmail), "CodSync User");
+            String seed = resolvedEmail != null ? resolvedEmail : "apple_" + a.sub().replaceAll("[^A-Za-z0-9]", "");
+            id = users.createWithApple(a.sub(), resolvedEmail, displayName, uniqueUsername(seed), validZone(timezone));
+            needsOnboarding = true;
+        } else {
+            id = existing.get().id();
+            needsOnboarding = !existing.get().onboardingCompleted();
+            users.refreshAppleProfile(id, resolvedEmail);
+        }
+        return new SignIn(issue(id, UUID.randomUUID()), isNew, needsOnboarding);
+    }
+
+    private String uniqueUsername(String emailOrSeed) {
+        String raw = emailOrSeed.contains("@") ? emailOrSeed.split("@")[0] : emailOrSeed;
+        String base = raw.replaceAll("[^A-Za-z0-9_.]", "").toLowerCase();
         if (base.length() < 3) base = "coder" + base;
         if (base.length() > 24) base = base.substring(0, 24);
         String candidate = base;
         while (users.usernameTaken(candidate)) candidate = base + (1000 + random.nextInt(9000));
         return candidate;
+    }
+
+    private static String trimToNull(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String v : values) {
+            if (v != null && !v.isBlank()) return v;
+        }
+        return null;
+    }
+
+    private static String localPart(String email) {
+        if (email == null || !email.contains("@")) return null;
+        String part = email.substring(0, email.indexOf('@')).trim();
+        return part.isEmpty() ? null : part;
     }
 
     private static String validZone(String tz) {

@@ -10,13 +10,15 @@ import java.util.Optional;
 
 @Repository
 public class UserRepository {
-    public record User(long id, String googleSub, String email, String avatarUrl, String displayName, String username,
-                       String college, String timezone, boolean guest, boolean onboardingCompleted, Instant createdAt) {}
+    public record User(long id, String googleSub, String appleSub, String email, String avatarUrl, String displayName,
+                       String username, String college, String timezone, boolean guest, boolean onboardingCompleted,
+                       Instant createdAt) {}
 
     private static final RowMapper<User> MAPPER = (rs, i) -> new User(
-            rs.getLong("id"), rs.getString("google_sub"), rs.getString("email"), rs.getString("avatar_url"),
-            rs.getString("display_name"), rs.getString("username"), rs.getString("college"), rs.getString("timezone"),
-            rs.getBoolean("is_guest"), rs.getBoolean("onboarding_completed"), rs.getTimestamp("created_at").toInstant());
+            rs.getLong("id"), rs.getString("google_sub"), rs.getString("apple_sub"), rs.getString("email"),
+            rs.getString("avatar_url"), rs.getString("display_name"), rs.getString("username"), rs.getString("college"),
+            rs.getString("timezone"), rs.getBoolean("is_guest"), rs.getBoolean("onboarding_completed"),
+            rs.getTimestamp("created_at").toInstant());
 
     private final JdbcTemplate jdbc;
 
@@ -32,6 +34,16 @@ public class UserRepository {
         return id;
     }
 
+    public long createWithApple(String appleSub, String email, String displayName, String username, String timezone) {
+        Long id = jdbc.queryForObject("""
+                insert into users(apple_sub, email, display_name, username, timezone)
+                values (?, ?, ?, ?, coalesce(?, 'Asia/Kolkata')) returning id""",
+                Long.class, appleSub, email, displayName, username, timezone);
+        jdbc.update("insert into user_stats(user_id) values (?)", id);
+        jdbc.update("insert into notification_settings(user_id) values (?)", id);
+        return id;
+    }
+
     public void completeOnboarding(long id, String displayName, String college) {
         jdbc.update("""
                 update users set display_name = ?, college = ?, onboarding_completed = true
@@ -40,6 +52,23 @@ public class UserRepository {
 
     public Optional<User> findByGoogleSub(String sub) {
         return one("select * from users where google_sub = ?", sub);
+    }
+
+    public Optional<User> findByAppleSub(String sub) {
+        return one("select * from users where apple_sub = ?", sub);
+    }
+
+    public Optional<User> findByEmailIgnoreCase(String email) {
+        return one("select * from users where lower(email) = lower(?) limit 1", email);
+    }
+
+    public void linkAppleSub(long id, String appleSub) {
+        jdbc.update("update users set apple_sub = ? where id = ? and apple_sub is null", appleSub, id);
+    }
+
+    public void refreshAppleProfile(long id, String email) {
+        if (email == null || email.isBlank()) return;
+        jdbc.update("update users set email = coalesce(nullif(email, ''), ?) where id = ?", email, id);
     }
 
     public Optional<User> findById(long id) {

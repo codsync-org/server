@@ -35,6 +35,7 @@ class ApiIntegrationTest {
     @Autowired ReminderScheduler reminders;
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean app.codsync.platform.fetch.LeetCodeFetcher leetcode;
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean app.codsync.auth.GoogleTokenVerifier googleVerifier;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean app.codsync.auth.AppleTokenVerifier appleVerifier;
 
     long alice, bob;
     String aliceToken;
@@ -153,6 +154,44 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.displayName").value("Charlie Kumar"))
                 .andExpect(jsonPath("$.college").value("IIT Bombay"))
                 .andExpect(jsonPath("$.onboardingCompleted").value(true));
+    }
+
+    @Test
+    void appleAuthCreatesUserAndHandlesSubsequentSignInsSafely() throws Exception {
+        mvc.perform(post("/api/auth/apple").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identityToken\":\"bad\",\"nonce\":\"n\"}"))
+                .andExpect(status().isUnauthorized());
+
+        org.mockito.Mockito.doReturn(new app.codsync.auth.AppleTokenVerifier.AppleUser(
+                "001234.apple.sub", "mohit@privaterelay.appleid.com", true))
+                .when(appleVerifier).verify("valid-apple-token", "raw-nonce-1");
+
+        String body = mvc.perform(post("/api/auth/apple").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identityToken\":\"valid-apple-token\",\"nonce\":\"raw-nonce-1\",\"fullName\":\"Mohit Kumar\",\"timezone\":\"Asia/Kolkata\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.newUser").value(true))
+                .andExpect(jsonPath("$.needsOnboarding").value(true))
+                .andReturn().getResponse().getContentAsString();
+
+        String token = "Bearer " + new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).path("accessToken").asText();
+        mvc.perform(post("/v1/me/onboarding").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"Mohit Kumar\",\"college\":\"Chandigarh University\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onboardingCompleted").value(true));
+
+        // Repeat Apple sign-in where Apple omits email and fullName
+        org.mockito.Mockito.doReturn(new app.codsync.auth.AppleTokenVerifier.AppleUser(
+                "001234.apple.sub", null, false))
+                .when(appleVerifier).verify("valid-apple-token-2", "raw-nonce-2");
+
+        mvc.perform(post("/api/auth/apple").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identityToken\":\"valid-apple-token-2\",\"nonce\":\"raw-nonce-2\",\"timezone\":\"Asia/Kolkata\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.newUser").value(false))
+                .andExpect(jsonPath("$.needsOnboarding").value(false));
     }
 
     @Test

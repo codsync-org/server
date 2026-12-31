@@ -1,5 +1,5 @@
-app/codsync/platform/StreaksTest.class
 app/codsync/contest/AtCoderContestsTest.class
 app/codsync/contest/AtCoderContestsTest$1.class
 app/codsync/platform/ScoreCalculatorTest.class
+app/codsync/platform/StreaksTest.class
 app/codsync/ApiIntegrationTest.class

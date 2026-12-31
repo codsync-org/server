@@ -1,4 +1,5 @@
 /Users/mohitsingh/code/codepulse/backend/src/test/java/app/codsync/ApiIntegrationTest.java
+/Users/mohitsingh/code/codepulse/backend/src/test/java/app/codsync/auth/AppleTokenVerifierTest.java
 /Users/mohitsingh/code/codepulse/backend/src/test/java/app/codsync/contest/AtCoderContestsTest.java
 /Users/mohitsingh/code/codepulse/backend/src/test/java/app/codsync/platform/ScoreCalculatorTest.java
 /Users/mohitsingh/code/codepulse/backend/src/test/java/app/codsync/platform/StreaksTest.java

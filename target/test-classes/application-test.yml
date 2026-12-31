@@ -9,6 +9,8 @@ app:
     secret: dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=
   google:
     client-ids: test-client-id
+  apple:
+    client-ids: com.codsync.app
   cron-token: test-cron
   push:
     enabled: false

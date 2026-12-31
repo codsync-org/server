@@ -48,6 +48,9 @@ app:
   google:
     # Comma-separated OAuth client IDs whose ID tokens we accept (web, Android and iOS client IDs)
     client-ids: ${GOOGLE_CLIENT_IDS:}
+  apple:
+    # Comma-separated Apple bundle/service IDs accepted in Apple identity token `aud` claims
+    client-ids: ${APPLE_CLIENT_IDS:com.codsync.app}
   cron-token: ${CRON_TOKEN:}
   jwt:
     # Base64 string of at least 32 random bytes. Generate with: openssl rand -base64 48

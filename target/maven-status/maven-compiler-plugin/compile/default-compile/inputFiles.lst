@@ -1,5 +1,6 @@
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/CodSyncApplication.java
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/analytics/AnalyticsController.java
+/Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/auth/AppleTokenVerifier.java
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/auth/AuthController.java
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/auth/AuthService.java
 /Users/mohitsingh/code/codepulse/backend/src/main/java/app/codsync/auth/CurrentUser.java
