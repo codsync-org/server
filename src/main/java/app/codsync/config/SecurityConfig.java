@@ -26,7 +26,8 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/v1/auth/**", "/api/auth/**", "/internal/jobs/**", "/actuator/health", "/actuator/info").permitAll()
+                .requestMatchers("/v1/auth/**", "/api/auth/**", "/v1/admin/**", "/api/admin/**", "/internal/jobs/**",
+                        "/actuator/health", "/actuator/info").permitAll()
                 .requestMatchers(HttpMethod.GET, "/v1/leaderboard", "/v1/contests", "/v1/contests/*",
                         "/v1/profiles/*", "/v1/meta").permitAll()
                 .anyRequest().authenticated())

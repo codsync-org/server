@@ -26,6 +26,7 @@ class AppleTokenVerifierTest {
         return new AppProperties(
                 new AppProperties.Google("g"),
                 new AppProperties.Apple(clientIds),
+                new AppProperties.Admin("admin-secret", "mohitxdev@gmail.com", "Mohit@1203"),
                 "cron",
                 new AppProperties.Jwt("dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=", 15, 30),
                 new AppProperties.Push("", false),

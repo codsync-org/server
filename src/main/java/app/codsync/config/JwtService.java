@@ -48,9 +48,32 @@ public class JwtService {
 
     public long accessTtlSeconds() { return accessTtlMinutes * 60; }
 
+    public String issueAdminToken(String email) {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject("admin:" + email)
+                .claim("role", "ADMIN")
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(8 * 3600)))
+                .signWith(key)
+                .compact();
+    }
+
+    public boolean isValidAdminToken(String token) {
+        try {
+            Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+            return "ADMIN".equals(claims.get("role", String.class))
+                    && claims.getSubject() != null
+                    && claims.getSubject().startsWith("admin:");
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     public Optional<Long> parseUserId(String token) {
         try {
             Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+            if ("ADMIN".equals(claims.get("role", String.class))) return Optional.empty();
             return Optional.of(Long.parseLong(claims.getSubject()));
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();

@@ -225,4 +225,26 @@ class ApiIntegrationTest {
         mvc.perform(get("/internal/jobs/reminders").header("Authorization", "Bearer test-cron")).andExpect(status().isOk());
         mvc.perform(get("/internal/jobs/reminders").header("X-Cron-Token", "wrong")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void adminLoginAndUsersEndpointWork() throws Exception {
+        mvc.perform(post("/api/admin/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"mohitxdev@gmail.com\",\"password\":\"wrong\"}"))
+                .andExpect(status().isUnauthorized());
+
+        String loginBody = mvc.perform(post("/api/admin/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"mohitxdev@gmail.com\",\"password\":\"Mohit@1203\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.email").value("mohitxdev@gmail.com"))
+                .andReturn().getResponse().getContentAsString();
+        String adminJwt = "Bearer " + new com.fasterxml.jackson.databind.ObjectMapper().readTree(loginBody).path("accessToken").asText();
+
+        mvc.perform(get("/api/admin/users")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/users").header("Authorization", adminJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.totalUsers").value(2))
+                .andExpect(jsonPath("$.summary.totalVerifiedAccounts").value(1))
+                .andExpect(jsonPath("$.users[0].username").isNotEmpty());
+    }
 }

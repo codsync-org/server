@@ -51,6 +51,11 @@ app:
   apple:
     # Comma-separated Apple bundle/service IDs accepted in Apple identity token `aud` claims
     client-ids: ${APPLE_CLIENT_IDS:com.codsync.app}
+  admin:
+    # Admin dashboard login credentials & optional API token fallback.
+    token: ${ADMIN_TOKEN:}
+    email: ${ADMIN_EMAIL:mohitxdev@gmail.com}
+    password: ${ADMIN_PASSWORD:Mohit@1203}
   cron-token: ${CRON_TOKEN:}
   jwt:
     # Base64 string of at least 32 random bytes. Generate with: openssl rand -base64 48
